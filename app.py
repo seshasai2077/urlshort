@@ -1,8 +1,8 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import secrets
 
-import redis
-db = redis.Redis(host='db', decode_responses=True)
+import boto3
+table = boto3.resource('dynamodb').Table('urls')
 
 class App(BaseHTTPRequestHandler):
     def reply(self, code, text="", location=None):
@@ -16,8 +16,8 @@ class App(BaseHTTPRequestHandler):
         key = self.path.strip("/")
         if key == "health":
             self.reply(200, "ok")
-        elif db.exists(key):
-            self.reply(302, location=db.get(key))
+        elif item := table.get_item(Key={'code': key or '-'}).get('Item'):
+            self.reply(302, location=item['url'])
         else:
             self.reply(404, "not found")
 
@@ -27,8 +27,9 @@ class App(BaseHTTPRequestHandler):
         if self.path != "/shorten" or not url.startswith(("http://", "https://")) or len(url.split()) != 1:
             return self.reply(400, "bad request")
         key = secrets.token_hex(3)
-        db.set(key, url)
+        table.put_item(Item={'code': key, 'url': url})
         self.reply(201, key)
 
 ThreadingHTTPServer(("0.0.0.0", 8000), App).serve_forever()
+
 
