@@ -15,7 +15,7 @@ class App(BaseHTTPRequestHandler):
     def do_GET(self):
         key = self.path.strip("/")
         if key == "health":
-            self.reply(200, "ok")
+            self.reply(200, "healthy")
         elif item := table.get_item(Key={'code': key or '-'}).get('Item'):
             self.reply(302, location=item['url'])
         else:
