@@ -7,4 +7,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the image
-        run: docker biuld -t urlshort .
+        run: docker build -t urlshort .
